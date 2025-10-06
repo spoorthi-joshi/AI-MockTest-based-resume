@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold">
+                    <i class="bi bi-file-text text-primary"></i> Resume Analysis
+                </h2>
+                <p class="text-muted">AI-powered analysis of your resume content</p>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h5 class="mb-0">
+                                <i class="bi bi-file-earmark-text"></i> {{ resume_data.original_filename }}
+                            </h5>
+                        </div>
+                        <div class="col-auto">
+                            <small class="text-muted">
+                                <i class="bi bi-calendar"></i> Uploaded {{ resume_data.created_at|date:"M j, Y" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="bi bi-briefcase text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <h6 class="mb-0">Job Role</h6>
+                                    <p class="text-muted mb-0">{{ resume_data.job_role|default:"Not specified" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="bi bi-calendar-check text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <h6 class="mb-0">Experience</h6>
+                                    <p class="text-muted mb-0">{{ resume_data.experience_years }} years</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="bi bi-gear"></i> Extracted Skills
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if skills %}
+                                <div class="mb-3">
+                                    {% for skill in skills %}
+                                        <span class="skill-tag">{{ skill }}</span>
+                                    {% endfor %}
+                                </div>
+                                <div class="alert alert-info">
+                                    <i class="bi bi-lightbulb"></i>
+                                    <strong>{{ skills|length }}</strong> skills identified from your resume
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="bi bi-exclamation-circle display-4 text-muted mb-3"></i>
+                                    <h6 class="text-muted">No skills identified</h6>
+                                    <p class="text-muted small">
+                                        Make sure your resume clearly lists your technical skills.
+                                    </p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="bi bi-mortarboard"></i> Background Summary
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-4">
+                                <h6 class="fw-bold text-primary">
+                                    <i class="bi bi-mortarboard"></i> Education
+                                </h6>
+                                <p class="text-muted small">
+                                    {{ resume_data.extracted_education|default:"Education information not clearly identified" }}
+                                </p>
+                            </div>
+                            
+                            <div>
+                                <h6 class="fw-bold text-primary">
+                                    <i class="bi bi-briefcase"></i> Experience Highlights
+                                </h6>
+                                <p class="text-muted small">
+                                    {{ resume_data.extracted_experience|truncatewords:50|default:"Experience details not clearly identified" }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="mb-2">
+                                <i class="bi bi-cpu text-success"></i> AI Analysis Complete
+                            </h5>
+                            <p class="text-muted mb-0">
+                                Your resume has been successfully analyzed by Gemini AI. 
+                                {% if can_start_test %}
+                                    You can now start a personalized MCQ test based on your profile.
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            {% if can_start_test %}
+                                <a href="{% url 'main:start_test' resume_data.id %}" class="btn btn-success btn-lg">
+                                    <i class="bi bi-play-circle"></i> Start Test
+                                </a>
+                            {% else %}
+                                <button class="btn btn-secondary btn-lg" disabled>
+                                    <i class="bi bi-clock"></i> Test Not Available
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-arrow-right-circle"></i> Assessment Flow
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="bi bi-1-circle-fill text-primary display-4 mb-2"></i>
+                                <h6>Initial MCQ (30 Questions)</h6>
+                                <p class="text-muted small">Must score <strong class="text-dark">25/30 (83.3%)</strong> or higher to proceed.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="bi bi-2-circle-fill text-primary display-4 mb-2"></i>
+                                <h6>Advanced MCQ (20 Questions)</h6>
+                                <p class="text-muted small">Programming and Coding focused MCQs.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <i class="bi bi-3-circle-fill text-primary display-4 mb-2"></i>
+                                <h6>Final Analysis</h6>
+                                <p class="text-muted small">Get comprehensive analysis of both stages.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'main:dashboard' %}" class="btn btn-outline-secondary me-2">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+                {% if can_start_test %}
+                    <a href="{% url 'main:start_test' resume_data.id %}" class="btn btn-primary">
+                        <i class="bi bi-play-circle"></i> Start Test Now
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block extra_css %}
+<style>
+    .question-container {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    
+    .option-card {
+        background: white;
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem 1.5rem;
+        margin: 0.5rem 0;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .option-card:hover {
+        border-color: var(--primary-color);
+        background-color: #f8faff;
+        transform: translateX(5px);
+    }
+    
+    .option-card.selected {
+        border-color: var(--primary-color);
+        background: linear-gradient(135deg, #f0f4ff, #f8faff);
+        transform: translateX(5px);
+    }
+    
+    .timer-container {
+        position: sticky;
+        top: 80px;
+        z-index: 100;
+    }
+    
+    .progress-indicator {
+        height: 6px;
+        background: var(--border-color);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        transition: width 0.3s ease;
+    }
+    
+    .question-number {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Timer and Progress (Sticky Sidebar) -->
+        <div class="col-lg-3">
+            <div class="timer-container">
+                <!-- Timer -->
+                <div class="card mb-3">
+                    <div class="card-body text-center">
+                        <h5 class="mb-2">
+                            <i class="bi bi-clock"></i> Time Remaining
+                        </h5>
+                        <div class="timer-display" id="timer">
+                            --:--
+                        </div>
+                        <small class="text-muted mt-2 d-block">Test will auto-submit when time expires</small>
+                    </div>
+                </div>
+                
+                <!-- Progress -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="mb-3">
+                            <i class="bi bi-list-check"></i> Progress
+                        </h6>
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="question-number me-3">{{ question_number }}</div>
+                            <div class="flex-grow-1">
+                                <p class="mb-1">Question {{ question_number }} of {{ total_questions }}</p>
+                                <div class="progress-indicator">
+                                    <div class="progress-fill" style="width: {{ progress_percentage }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ remaining_questions }} questions remaining
+                        </small>
+                    </div>
+                </div>
+                
+                <!-- Test Info -->
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="mb-3">
+                            <i class="bi bi-info-circle"></i> Test Information
+                        </h6>
+                        <div class="small">
+                            <p><strong>Total Questions:</strong> {{ total_questions }}</p>
+                            <p><strong>Time Limit:</strong> {{ test_session.time_limit_minutes }} minutes</p>
+                            <p><strong>Session ID:</strong> <code>{{ test_session.session_id|slice:":8" }}...</code></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Question Content -->
+        <div class="col-lg-9">
+            <div class="question-container">
+                <!-- Question Header -->
+                <div class="d-flex align-items-center mb-4">
+                    <div class="question-number me-3">{{ question_number }}</div>
+                    <div>
+                        <h4 class="mb-1">Question {{ question_number }} of {{ total_questions }}</h4>
+                        {% if current_question.skill_category %}
+                            <span class="skill-tag">{{ current_question.skill_category }}</span>
+                        {% endif %}
+                        {% if current_question.difficulty %}
+                            <span class="badge 
+                                {% if current_question.difficulty == 'easy' %}bg-success
+                                {% elif current_question.difficulty == 'medium' %}bg-warning
+                                {% else %}bg-danger{% endif %}">
+                                {{ current_question.difficulty|capfirst }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Question Text -->
+                <div class="mb-4">
+                    <h5 class="fw-bold mb-3">{{ current_question.question_text }}</h5>
+                </div>
+                
+                <!-- Answer Form -->
+                <form method="post" id="question-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="time_taken" id="time-taken" value="0">
+                    
+                    <div class="mb-4">
+                        <div class="option-card" data-value="a">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="selected_answer" value="a" id="option_a" 
+                                       class="form-check-input me-3" 
+                                       {% if user_answer.selected_answer == 'a' %}checked{% endif %}>
+                                <label for="option_a" class="flex-grow-1 mb-0">
+                                    <strong>A.</strong> {{ current_question.option_a }}
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="option-card" data-value="b">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="selected_answer" value="b" id="option_b" 
+                                       class="form-check-input me-3"
+                                       {% if user_answer.selected_answer == 'b' %}checked{% endif %}>
+                                <label for="option_b" class="flex-grow-1 mb-0">
+                                    <strong>B.</strong> {{ current_question.option_b }}
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="option-card" data-value="c">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="selected_answer" value="c" id="option_c" 
+                                       class="form-check-input me-3"
+                                       {% if user_answer.selected_answer == 'c' %}checked{% endif %}>
+                                <label for="option_c" class="flex-grow-1 mb-0">
+                                    <strong>C.</strong> {{ current_question.option_c }}
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="option-card" data-value="d">
+                            <div class="d-flex align-items-center">
+                                <input type="radio" name="selected_answer" value="d" id="option_d" 
+                                       class="form-check-input me-3"
+                                       {% if user_answer.selected_answer == 'd' %}checked{% endif %}>
+                                <label for="option_d" class="flex-grow-1 mb-0">
+                                    <strong>D.</strong> {{ current_question.option_d }}
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Navigation Buttons -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            {% if question_number > 1 %}
+                                <a href="{% url 'main:take_test' test_session.session_id %}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left"></i> Previous
+                                </a>
+                            {% endif %}
+                        </div>
+                        
+                        <div>
+                            <button type="submit" class="btn btn-primary btn-lg" id="next-btn">
+                                {% if question_number < total_questions %}
+                                    Next Question <i class="bi bi-arrow-right"></i>
+                                {% else %}
+                                    Complete Test <i class="bi bi-check-circle"></i>
+                                {% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                
+                <!-- Help Text -->
+                <div class="alert alert-light mt-4">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Tip:</strong> Take your time to read each option carefully. You can change your answer before moving to the next question.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Timer functionality
+        let timeRemaining = {{ time_remaining }};
+        let questionStartTime = Date.now();
+        const timerElement = document.getElementById('timer');
+        const timeMinutes = Math.floor(timeRemaining / 60);
+        const timeSeconds = timeRemaining % 60;
+        
+        function updateTimer() {
+            if (timeRemaining <= 0) {
+                // Auto-submit form when time expires
+                document.getElementById('question-form').submit();
+                return;
+            }
+            
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Change color when time is running low
+            if (timeRemaining <= 60) {
+                timerElement.style.background = 'linear-gradient(135deg, var(--danger-color), #dc2626)';
+            } else if (timeRemaining <= 300) {
+                timerElement.style.background = 'linear-gradient(135deg, var(--warning-color), #f97316)';
+            }
+            
+            timeRemaining--;
+        }
+        
+        // Update timer immediately and then every second
+        updateTimer();
+        const timerInterval = setInterval(updateTimer, 1000);
+        
+        // Option selection
+        const optionCards = document.querySelectorAll('.option-card');
+        const radioInputs = document.querySelectorAll('input[name="selected_answer"]');
+        
+        optionCards.forEach(card => {
+            card.addEventListener('click', function() {
+                const value = this.dataset.value;
+                const radio = document.querySelector(`input[value="${value}"]`);
+                radio.checked = true;
+                
+                // Update visual selection
+                optionCards.forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+        });
+        
+        // Initialize selected option
+        radioInputs.forEach(radio => {
+            if (radio.checked) {
+                const card = document.querySelector(`[data-value="${radio.value}"]`);
+                card.classList.add('selected');
+            }
+        });
+        
+        // Form submission
+        document.getElementById('question-form').addEventListener('submit', function() {
+            const timeTaken = Math.floor((Date.now() - questionStartTime) / 1000);
+            document.getElementById('time-taken').value = timeTaken;
+            
+            // Disable button to prevent double submission
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = true;
+            nextBtn.innerHTML = '<span class="loading-spinner me-2"></span>Processing...';
+            
+            clearInterval(timerInterval);
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key >= '1' && e.key <= '4') {
+                const options = ['a', 'b', 'c', 'd'];
+                const optionIndex = parseInt(e.key) - 1;
+                if (optionIndex < options.length) {
+                    const radio = document.querySelector(`input[value="${options[optionIndex]}"]`);
+                    radio.checked = true;
+                    radio.closest('.option-card').click();
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

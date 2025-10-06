@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="text-center mb-4">
+                <h2 class="fw-bold">
+                    <i class="bi bi-person-circle text-primary"></i> My Profile
+                </h2>
+                <p class="text-muted">Manage your account information and preferences</p>
+            </div>
+            
+            <!-- User Info Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person"></i> Account Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-person-badge text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <h6 class="mb-0">Full Name</h6>
+                                    <p class="text-muted mb-0">{{ user.first_name }} {{ user.last_name }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-envelope text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <h6 class="mb-0">Email</h6>
+                                    <p class="text-muted mb-0">{{ user.email }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-person-circle text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <h6 class="mb-0">Username</h6>
+                                    <p class="text-muted mb-0">{{ user.username }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-calendar text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div>
+                                    <h6 class="mb-0">Member Since</h6>
+                                    <p class="text-muted mb-0">{{ user.date_joined|date:"M j, Y" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-gear"></i> Profile Settings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- Resume Upload -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-file-earmark-text text-primary"></i> Resume
+                            </h6>
+                            {% if profile.resume_file %}
+                                <div class="alert alert-success">
+                                    <i class="bi bi-check-circle"></i>
+                                    Current resume: <strong>{{ profile.resume_file.name|slice:"8:" }}</strong>
+                                    <small class="d-block text-muted">Uploaded: {{ profile.updated_at|date:"M j, Y" }}</small>
+                                </div>
+                            {% endif %}
+                            {{ form.resume_file|as_crispy_field }}
+                        </div>
+                        
+                        <!-- Skills -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-gear text-primary"></i> Skills
+                            </h6>
+                            {{ form.skills|as_crispy_field }}
+                            {% if profile.parsed_resume_data.skills %}
+                                <div class="mt-2">
+                                    <small class="text-muted">AI-extracted skills from your resume:</small>
+                                    <div class="mt-1">
+                                        {% for skill in profile.parsed_resume_data.skills %}
+                                            <span class="skill-tag small">{{ skill }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Experience -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-briefcase text-primary"></i> Experience
+                            </h6>
+                            {{ form.experience_years|as_crispy_field }}
+                        </div>
+                        
+                        <!-- Education -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-mortarboard text-primary"></i> Education
+                            </h6>
+                            {{ form.education|as_crispy_field }}
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> Update Profile
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Stats -->
+            {% if profile %}
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up"></i> Your Statistics
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center g-3">
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <i class="bi bi-file-earmark-text display-4 text-primary mb-2"></i>
+                                    <div class="stats-number">{{ user.resumedata_set.count }}</div>
+                                    <p class="text-muted small mb-0">Resumes</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <i class="bi bi-clipboard-check display-4 text-success mb-2"></i>
+                                    <div class="stats-number">{{ user.testsession_set.count }}</div>
+                                    <p class="text-muted small mb-0">Tests Taken</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <i class="bi bi-award display-4 text-warning mb-2"></i>
+                                    <div class="stats-number">{{ user.testresult_set.count }}</div>
+                                    <p class="text-muted small mb-0">Results</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card">
+                                    <i class="bi bi-star display-4 text-info mb-2"></i>
+                                    <div class="stats-number">
+                                        {% if user.testresult_set.exists %}
+                                            {{ user.testresult_set.first.score_percentage|floatformat:0 }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-muted small mb-0">Best Score</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+            
+            <!-- Actions -->
+            <div class="text-center mt-4">
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a href="{% url 'main:dashboard' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                    <a href="{% url 'main:upload_resume' %}" class="btn btn-outline-success">
+                        <i class="bi bi-cloud-upload"></i> Upload Resume
+                    </a>
+                    <a href="{% url 'main:test_history' %}" class="btn btn-outline-info">
+                        <i class="bi bi-clock-history"></i> Test History
+                    </a>
+                    <a href="{% url 'accounts:logout' %}" class="btn btn-outline-danger">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-populate skills from parsed resume data
+        const skillsTextarea = document.getElementById('id_skills');
+        if (skillsTextarea && !skillsTextarea.value.trim()) {
+            const extractedSkills = document.querySelectorAll('.skill-tag');
+            if (extractedSkills.length > 0) {
+                const skills = Array.from(extractedSkills).map(tag => tag.textContent.trim());
+                skillsTextarea.value = skills.join(', ');
+            }
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

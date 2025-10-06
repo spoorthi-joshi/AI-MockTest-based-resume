@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h2 class="fw-bold mb-2">
+                                <i class="bi bi-person-circle text-primary"></i> 
+                                Welcome back, {{ user.first_name|default:user.username }}!
+                            </h2>
+                            <p class="text-muted mb-0">
+                                Ready to practice for your next interview? Upload a resume to get started.
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <a href="{% url 'main:upload_resume' %}" class="btn btn-primary btn-lg">
+                                <i class="bi bi-cloud-upload"></i> Upload Resume
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="bi bi-file-earmark-text display-4 text-primary mb-3"></i>
+                <div class="stats-number">{{ user_resumes.count }}</div>
+                <p class="text-muted small mb-0">Resumes Uploaded</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="bi bi-clipboard-check display-4 text-success mb-3"></i>
+                <div class="stats-number">{{ completed_tests }}</div>
+                <p class="text-muted small mb-0">Tests Completed</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="bi bi-clock-history display-4 text-info mb-3"></i>
+                <div class="stats-number">{{ total_tests }}</div>
+                <p class="text-muted small mb-0">Total Tests</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="bi bi-graph-up display-4 text-warning mb-3"></i>
+                <div class="stats-number">
+                    {% if test_results %}
+                        {{ test_results.0.score_percentage|floatformat:0 }}%
+                    {% else %}
+                        0%
+                    {% endif %}
+                </div>
+                <p class="text-muted small mb-0">Latest Score</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Recent Resumes -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-text"></i> Your Resumes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if user_resumes %}
+                        <div class="list-group list-group-flush">
+                            {% for resume in user_resumes %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <div>
+                                        <h6 class="mb-1">{{ resume.original_filename }}</h6>
+                                        <small class="text-muted">
+                                            <i class="bi bi-briefcase"></i> {{ resume.job_role|default:"Role not specified" }}
+                                            {% if resume.experience_years %}
+                                                | {{ resume.experience_years }} years exp.
+                                            {% endif %}
+                                        </small>
+                                        <br>
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar"></i> {{ resume.created_at|date:"M j, Y" }}
+                                        </small>
+                                    </div>
+                                    <div>
+                                        <a href="{% url 'main:resume_analysis' resume.id %}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                        <a href="{% url 'main:start_test' resume.id %}" 
+                                           class="btn btn-primary btn-sm">
+                                            <i class="bi bi-play-circle"></i> Test
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-cloud-upload display-4 text-muted mb-3"></i>
+                            <h6 class="text-muted">No resumes uploaded yet</h6>
+                            <p class="text-muted small">Upload your first resume to get started with AI-powered interview preparation.</p>
+                            <a href="{% url 'main:upload_resume' %}" class="btn btn-primary">
+                                <i class="bi bi-cloud-upload"></i> Upload Resume
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Test Results -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up"></i> Recent Results
+                    </h5>
+                    <a href="{% url 'main:test_history' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-clock-history"></i> View All
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if test_results %}
+                        <div class="list-group list-group-flush">
+                            {% for result in test_results %}
+                                <div class="list-group-item px-0">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="mb-0">Test Score: {{ result.score_percentage|floatformat:1 }}%</h6>
+                                        <span class="badge badge-pill 
+                                            {% if result.performance_level == 'Excellent' %}bg-success
+                                            {% elif result.performance_level == 'Good' %}bg-primary
+                                            {% elif result.performance_level == 'Average' %}bg-warning
+                                            {% else %}bg-danger{% endif %}">
+                                            {{ result.performance_level }}
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar"></i> {{ result.created_at|date:"M j, Y" }}
+                                        | <i class="bi bi-check-circle"></i> {{ result.correct_answers }}/{{ result.total_questions }} correct
+                                        | <i class="bi bi-clock"></i> {{ result.total_time_taken|floatformat:0 }}s
+                                    </small>
+                                    <div class="mt-2">
+                                        <a href="{% url 'main:test_result' result.id %}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye"></i> View Details
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-clipboard-check display-4 text-muted mb-3"></i>
+                            <h6 class="text-muted">No tests completed yet</h6>
+                            <p class="text-muted small">Take your first test to see your results here.</p>
+                            {% if user_resumes %}
+                                <a href="{% url 'main:start_test' user_resumes.0.id %}" class="btn btn-primary">
+                                    <i class="bi bi-play-circle"></i> Start Test
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="mb-3">
+                        <i class="bi bi-lightning-charge text-primary"></i> Quick Actions
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{% url 'main:upload_resume' %}" class="btn btn-outline-primary w-100">
+                                <i class="bi bi-cloud-upload d-block mb-2"></i>
+                                Upload New Resume
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary w-100">
+                                <i class="bi bi-person d-block mb-2"></i>
+                                Update Profile
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'main:test_history' %}" class="btn btn-outline-info w-100">
+                                <i class="bi bi-clock-history d-block mb-2"></i>
+                                View History
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            {% if user_resumes %}
+                                <a href="{% url 'main:start_test' user_resumes.0.id %}" class="btn btn-outline-success w-100">
+                                    <i class="bi bi-play-circle d-block mb-2"></i>
+                                    Take Test
+                                </a>
+                            {% else %}
+                                <button class="btn btn-outline-success w-100" disabled>
+                                    <i class="bi bi-play-circle d-block mb-2"></i>
+                                    Take Test
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

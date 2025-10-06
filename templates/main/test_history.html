@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">
+            <i class="bi bi-clock-history text-primary"></i> Test History
+        </h2>
+        <p class="text-muted">Track your progress and review past test results</p>
+    </div>
+    
+    {% if page_obj %}
+        <div class="row g-4">
+            {% for result in page_obj %}
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="mb-1">
+                                        Overall Score: 
+                                        <span class="result-{{ result.performance_level|lower }}">
+                                            {{ result.score_percentage|floatformat:1 }}%
+                                        </span>
+                                    </h5>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar"></i> {{ result.created_at|date:"M j, Y - g:i A" }}
+                                    </small>
+                                </div>
+                                <span class="badge 
+                                    {% if result.performance_level == 'Excellent' %}bg-success
+                                    {% elif result.performance_level == 'Good' %}bg-primary
+                                    {% elif result.performance_level == 'Average' %}bg-warning
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ result.performance_level }}
+                                </span>
+                            </div>
+                            
+                            <div class="row g-3 mb-3 small fw-bold">
+                                <div class="col-4 text-center border-end">
+                                    <div class="small text-muted">Initial MCQ (30 Qs)</div>
+                                    <div class="text-dark">{{ result.initial_score_percentage|floatformat:0 }}%</div>
+                                </div>
+                                <div class="col-4 text-center border-end">
+                                    <div class="small text-muted">Advanced MCQ (20 Qs)</div>
+                                    <div class="text-dark">{{ result.advanced_score_percentage|floatformat:0 }}%</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <div class="small text-muted">Time Taken</div>
+                                    <div class="text-info">{{ result.total_time_taken|floatformat:0 }}s</div>
+                                </div>
+                            </div>
+                            
+                            <div class="progress mb-3" style="height: 8px;">
+                                <div class="progress-bar 
+                                    {% if result.performance_level == 'Excellent' %}bg-success
+                                    {% elif result.performance_level == 'Good' %}bg-primary
+                                    {% elif result.performance_level == 'Average' %}bg-warning
+                                    {% else %}bg-danger{% endif %}"
+                                    style="width: {{ result.score_percentage|floatformat:2 }}%;">
+                                </div>
+                            </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="bi bi-file-earmark-text text-primary me-2"></i>
+                                <small class="text-muted">
+                                    {{ result.test_session.resume_data.original_filename|truncatechars:30 }}
+                                </small>
+                            </div>
+                            
+                            {% if result.strengths %}
+                                <div class="mb-2">
+                                    <small class="text-success fw-semibold">
+                                        <i class="bi bi-check-circle"></i> 
+                                        {{ result.strengths.0|truncatechars:50 }}
+                                    </small>
+                                </div>
+                            {% endif %}
+                            
+                            {% if result.weaknesses %}
+                                <div class="mb-3">
+                                    <small class="text-warning fw-semibold">
+                                        <i class="bi bi-exclamation-triangle"></i> 
+                                        {{ result.weaknesses.0|truncatechars:50 }}
+                                    </small>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'main:test_result' result.id %}" 
+                                   class="btn btn-primary btn-sm flex-grow-1">
+                                    <i class="bi bi-eye"></i> View Details
+                                </a>
+                                <a href="{% url 'main:start_test' result.test_session.resume_data.id %}" 
+                                   class="btn btn-outline-success btn-sm">
+                                    <i class="bi bi-arrow-repeat"></i> Retake
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Test history pagination" class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+        
+    {% else %}
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="bi bi-clipboard-x display-1 text-muted"></i>
+            </div>
+            <h4 class="text-muted mb-3">No test history yet</h4>
+            <p class="text-muted mb-4">
+                You haven't taken any tests yet. Upload your resume and take your first test to see results here.
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{% url 'main:upload_resume' %}" class="btn btn-primary">
+                    <i class="bi bi-cloud-upload"></i> Upload Resume
+                </a>
+                <a href="{% url 'main:dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-speedometer2"></i> Go to Dashboard
+                </a>
+            </div>
+        </div>
+    {% endif %}
+    
+    {% if page_obj %}
+        <div class="card mt-5">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-graph-up"></i> Your Statistics
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center g-4">
+                    <div class="col-md-3">
+                        <div class="stats-card">
+                            <i class="bi bi-clipboard-check display-4 text-primary mb-2"></i>
+                            <div class="stats-number">{{ page_obj.paginator.count }}</div>
+                            <p class="text-muted small mb-0">Total Assessments</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-card">
+                            <i class="bi bi-trophy display-4 text-warning mb-2"></i>
+                            <div class="stats-number">
+                                {% if page_obj %}
+                                    {% for result in page_obj %}
+                                        {% if forloop.first %}{{ result.score_percentage|floatformat:0 }}%{% endif %}
+                                    {% endfor %}
+                                {% else %}0%{% endif %}
+                            </div>
+                            <p class="text-muted small mb-0">Latest Overall Score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-card">
+                            <i class="bi bi-star display-4 text-success mb-2"></i>
+                            <div class="stats-number">
+                                {% comment %} Note: Calculating average score requires aggregation in the view/manager {% endcomment %}
+                                N/A
+                            </div>
+                            <p class="text-muted small mb-0">Average Overall Score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-card">
+                            <i class="bi bi-calendar-check display-4 text-info mb-2"></i>
+                            <div class="stats-number">{{ page_obj.0.created_at|date:"M j" }}</div>
+                            <p class="text-muted small mb-0">Last Assessment Date</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

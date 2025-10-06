@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block extra_css %}
+<style>
+    .upload-area {
+        border: 2px dashed var(--border-color);
+        border-radius: 12px;
+        padding: 3rem 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        background-color: #fafbfc;
+    }
+    
+    .upload-area:hover {
+        border-color: var(--primary-color);
+        background-color: #f8faff;
+    }
+    
+    .upload-area.dragover {
+        border-color: var(--primary-color);
+        background-color: #f0f4ff;
+        transform: scale(1.02);
+    }
+    
+    .file-info {
+        background: white;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .supported-formats {
+        background: linear-gradient(135deg, #f8faff, #f0f4ff);
+        border-radius: 8px;
+        padding: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="text-center mb-5">
+                <h2 class="fw-bold">
+                    <i class="bi bi-cloud-upload text-primary"></i> Upload Your Resume
+                </h2>
+                <p class="lead text-muted">
+                    Upload your resume and let our AI analyze it to generate personalized interview questions
+                </p>
+            </div>
+            
+            <!-- Upload Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-text"></i> Select Resume File
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="upload-form">
+                        {% csrf_token %}
+                        
+                        <!-- Drag & Drop Area -->
+                        <div class="upload-area" id="upload-area">
+                            <i class="bi bi-cloud-upload display-1 text-primary mb-3"></i>
+                            <h5 class="fw-bold mb-3">Drop your resume here or click to browse</h5>
+                            <p class="text-muted mb-3">
+                                Supported formats: PDF, DOCX, DOC (Max: 10MB)
+                            </p>
+                            {{ form.resume_file }}
+                        </div>
+                        
+                        <!-- File Info Display -->
+                        <div id="file-info" class="file-info" style="display: none;">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-file-earmark-text text-primary me-3" style="font-size: 1.5rem;"></i>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1" id="file-name"></h6>
+                                    <small class="text-muted" id="file-size"></small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="remove-file">
+                                    <i class="bi bi-x"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Upload Button -->
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg" id="upload-btn" disabled>
+                                <i class="bi bi-magic"></i> <span id="btn-text">Upload & Analyze Resume</span>
+                                <span id="loading-spinner" class="loading-spinner ms-2" style="display: none;"></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Info Cards -->
+            <div class="row g-4 mt-4">
+                <div class="col-md-6">
+                    <div class="supported-formats">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-info-circle text-primary"></i> Supported Formats
+                        </h6>
+                        <ul class="list-unstyled mb-0">
+                            <li><i class="bi bi-check-circle text-success"></i> PDF (.pdf)</li>
+                            <li><i class="bi bi-check-circle text-success"></i> Word Document (.docx)</li>
+                            <li><i class="bi bi-check-circle text-success"></i> Word Document (.doc)</li>
+                        </ul>
+                        <hr>
+                        <small class="text-muted">
+                            <i class="bi bi-shield-check"></i> Maximum file size: 10MB
+                        </small>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3">
+                                <i class="bi bi-cpu text-primary"></i> What Happens Next?
+                            </h6>
+                            <div class="d-flex align-items-start mb-2">
+                                <span class="badge bg-primary me-2">1</span>
+                                <small>AI extracts your skills and experience</small>
+                            </div>
+                            <div class="d-flex align-items-start mb-2">
+                                <span class="badge bg-primary me-2">2</span>
+                                <small>Resume content is analyzed and structured</small>
+                            </div>
+                            <div class="d-flex align-items-start mb-2">
+                                <span class="badge bg-primary me-2">3</span>
+                                <small>Personalized questions are generated</small>
+                            </div>
+                            <div class="d-flex align-items-start">
+                                <span class="badge bg-primary me-2">4</span>
+                                <small>You can start taking the MCQ test</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Privacy Notice -->
+            <div class="alert alert-info mt-4">
+                <i class="bi bi-shield-lock"></i>
+                <strong>Privacy & Security:</strong> Your resume is processed securely and used only to generate personalized questions. 
+                We don't share your data with third parties.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('id_resume_file');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const fileSize = document.getElementById('file-size');
+        const removeFileBtn = document.getElementById('remove-file');
+        const uploadBtn = document.getElementById('upload-btn');
+        const uploadForm = document.getElementById('upload-form');
+        const btnText = document.getElementById('btn-text');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        
+        // Style the file input
+        fileInput.style.display = 'none';
+        
+        // Click to browse
+        uploadArea.addEventListener('click', function() {
+            fileInput.click();
+        });
+        
+        // Drag and drop events
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                displayFileInfo(files[0]);
+            }
+        });
+        
+        // File input change
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                displayFileInfo(this.files[0]);
+            }
+        });
+        
+        // Display file information
+        function displayFileInfo(file) {
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.style.display = 'block';
+            uploadBtn.disabled = false;
+            
+            // Validate file type
+            const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'];
+            if (!allowedTypes.includes(file.type) && !file.name.toLowerCase().endsWith('.pdf') && !file.name.toLowerCase().endsWith('.docx') && !file.name.toLowerCase().endsWith('.doc')) {
+                alert('Please select a valid file type (PDF, DOCX, DOC)');
+                removeFile();
+                return;
+            }
+            
+            // Validate file size (10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File size too large. Maximum size is 10MB.');
+                removeFile();
+                return;
+            }
+        }
+        
+        // Remove file
+        removeFileBtn.addEventListener('click', removeFile);
+        
+        function removeFile() {
+            fileInput.value = '';
+            fileInfo.style.display = 'none';
+            uploadBtn.disabled = true;
+        }
+        
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Form submission
+        uploadForm.addEventListener('submit', function() {
+            uploadBtn.disabled = true;
+            btnText.textContent = 'Processing...';
+            loadingSpinner.style.display = 'inline-block';
+        });
+    });
+</script>
+{% endblock %}
